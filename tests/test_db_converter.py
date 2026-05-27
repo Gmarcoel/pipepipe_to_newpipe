@@ -187,7 +187,7 @@ class TestIdenticalTables:
         convert_database(src, dst)
 
         row = dst.execute("SELECT * FROM search_history").fetchone()
-        assert row == (1, 1704067200, 0, 'hello world')
+        assert row == (1704067200, 0, 'hello world', 1)
 
     def test_stream_history_copied(self):
         src = pipepipe_db()
