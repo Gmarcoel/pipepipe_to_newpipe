@@ -9,5 +9,8 @@ wheels/
 # Virtual environments
 .venv
 
+# opencode agent config (not a project file)
+AGENTS.md
+
 # Example data archives (not committed)
 /data
