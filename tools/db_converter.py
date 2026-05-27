@@ -18,8 +18,7 @@ def convert_database(src: sqlite3.Connection, dst: sqlite3.Connection) -> None:
             _copy_playlists(src, dst, src_cols)
         else:
             _copy_table(src, dst, table, src_cols)
-
-        _copy_indices(src, dst, table)
+            _copy_indices(src, dst, table)
 
     _copy_sequence(src, dst)
 
@@ -114,6 +113,10 @@ CREATE TABLE streams (
 )
 """
 
+STREAMS_INDICES = [
+    'CREATE UNIQUE INDEX index_streams_service_id_url ON streams (service_id, url)',
+]
+
 
 def _copy_streams(
     src: sqlite3.Connection,
@@ -122,6 +125,8 @@ def _copy_streams(
 ) -> None:
     cols_to_copy = [c for c in src_cols if c != 'is_paid']
     _create_table_from(dst, 'streams', STREAMS_DDL)
+    for ddl in STREAMS_INDICES:
+        dst.execute(ddl)
     _insert_data(src, dst, 'streams', cols_to_copy)
 
 

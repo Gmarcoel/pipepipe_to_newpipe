@@ -105,7 +105,38 @@ class TestFullConverter:
 
         conn = sqlite3.connect(tmp_db)
         cols = [row[1] for row in conn.execute('PRAGMA table_info(playlists)')]
+        indices = [
+            row[0]
+            for row in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='index' AND tbl_name='playlists' AND name NOT LIKE 'sqlite_auto%'"
+            ).fetchall()
+        ]
         conn.close()
 
         assert 'thumbnail_url' not in cols
         assert 'is_thumbnail_permanent' in cols
+        assert indices == [], f'playlists has unexpected indices: {indices}'
+
+    def test_convert_zip_has_streams_unique_index(self, tmp_path):
+        data_dir = Path(__file__).parent.parent / 'data'
+        pipepipe_zip = data_dir / 'PipePipeData-20260527_145712.zip'
+        output_zip = tmp_path / 'output.zip'
+
+        convert_zip(pipepipe_zip, output_zip)
+
+        with zipfile.ZipFile(output_zip) as z:
+            db_bytes = z.read('newpipe.db')
+
+        tmp_db = tmp_path / 'tmp.db'
+        tmp_db.write_bytes(db_bytes)
+
+        conn = sqlite3.connect(tmp_db)
+        indices = conn.execute(
+            "SELECT name, sql FROM sqlite_master WHERE type='index' AND tbl_name='streams' AND name NOT LIKE 'sqlite_auto%'"
+        ).fetchall()
+        conn.close()
+
+        names = [n for n, _ in indices]
+        assert 'index_streams_service_id_url' in names
+        sql = dict(indices)['index_streams_service_id_url']
+        assert 'UNIQUE' in sql
